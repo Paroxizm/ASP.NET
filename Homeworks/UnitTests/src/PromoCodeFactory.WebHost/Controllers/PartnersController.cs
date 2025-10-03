@@ -61,6 +61,7 @@ namespace PromoCodeFactory.WebHost.Controllers
             var limit = partner.PartnerLimits
                 .FirstOrDefault(x => x.Id == limitId);
 
+            //TODO: if limit not found - return BadRequest
             var response = new PartnerPromoCodeLimitResponse()
             {
                 Id = limit.Id,
