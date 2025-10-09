@@ -4,8 +4,9 @@
 name: .NET
 
 on:
-  push:
-    branches: [ 'homework-3' ]
+  workflow_dispatch:
+  #push:
+  #  branches: [ 'homework-3' ]
       
 #  pull_request:
 #    branches: [ "main" ]
