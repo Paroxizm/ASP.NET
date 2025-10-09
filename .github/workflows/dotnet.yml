@@ -3,11 +3,11 @@
 
 name: .NET
 
-on:
-  push:
-    branches: [ "homework-3" ]
-  pull_request:
-    branches: [ "main" ]
+on: [push]
+#  push:
+#    branches: [ "homework-3" ]
+#  pull_request:
+#    branches: [ "main" ]
 
 jobs:
   build:
