@@ -5,8 +5,7 @@ name: .NET
 
 on:
   push:
-    branches: 
-      - homework-3
+    branches: [ 'homework-3' ]
       
 #  pull_request:
 #    branches: [ "main" ]
