@@ -61,8 +61,10 @@ namespace PromoCodeFactory.WebHost.Controllers
             var limit = partner.PartnerLimits
                 .FirstOrDefault(x => x.Id == limitId);
 
-            //TODO: if limit not found - return BadRequest
-            var response = new PartnerPromoCodeLimitResponse()
+            if(limit == null)
+                return BadRequest("Limit not found");
+            
+            var response = new PartnerPromoCodeLimitResponse
             {
                 Id = limit.Id,
                 PartnerId = limit.PartnerId,
@@ -87,25 +89,19 @@ namespace PromoCodeFactory.WebHost.Controllers
             if (!partner.IsActive)
                 return BadRequest("Данный партнер не активен");
             
-            //Установка лимита партнеру
-            var activeLimit = partner.PartnerLimits.FirstOrDefault(x => 
-                !x.CancelDate.HasValue);
-            
-            if (activeLimit != null)
-            {
-                //Если партнеру выставляется лимит, то мы 
-                //должны обнулить количество промокодов, которые партнер выдал, если лимит закончился, 
-                //то количество не обнуляется
-                partner.NumberIssuedPromoCodes = 0;
-                
-                //При установке лимита нужно отключить предыдущий лимит
-                activeLimit.CancelDate = DateTime.Now;
-            }
-
             if (request.Limit <= 0)
                 return BadRequest("Лимит должен быть больше 0");
             
-            var newLimit = new PartnerPromoCodeLimit()
+            //Установка лимита партнеру
+            var activeLimits = partner.PartnerLimits.Where(x => 
+                !x.CancelDate.HasValue).ToList();
+
+            if(activeLimits.Any(x => x.EndDate > DateTime.Now))
+                partner.NumberIssuedPromoCodes = 0;
+            
+            activeLimits.ForEach(x => x.CancelDate = DateTime.Now);
+            
+            var newLimit = new PartnerPromoCodeLimit
             {
                 Limit = request.Limit,
                 Partner = partner,
@@ -133,15 +129,15 @@ namespace PromoCodeFactory.WebHost.Controllers
             if (!partner.IsActive)
                 return BadRequest("Данный партнер не активен");
             
-            //Отключение лимита
-            var activeLimit = partner.PartnerLimits.FirstOrDefault(x => 
-                !x.CancelDate.HasValue);
-            
-            if (activeLimit != null)
-            {
-                activeLimit.CancelDate = DateTime.Now;
-            }
+            //Установка лимита партнеру
+            var activeLimits = partner.PartnerLimits.Where(x => 
+                !x.CancelDate.HasValue).ToList();
 
+            if(activeLimits.Any(x => x.EndDate > DateTime.Now))
+                partner.NumberIssuedPromoCodes = 0;
+            
+            activeLimits.ForEach(x => x.CancelDate = DateTime.Now);
+            
             await _partnersRepository.UpdateAsync(partner);
 
             return NoContent();
