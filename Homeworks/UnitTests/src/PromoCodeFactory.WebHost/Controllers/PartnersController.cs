@@ -127,7 +127,7 @@ namespace PromoCodeFactory.WebHost.Controllers
             
             //Если партнер заблокирован, то нужно выдать исключение
             if (!partner.IsActive)
-                return BadRequest("Данный партнер не активен!");
+                return BadRequest("Данный партнер не активен");
             
             //Установка лимита партнеру
             var activeLimits = partner.PartnerLimits.Where(x => 
