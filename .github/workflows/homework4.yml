@@ -1,0 +1,28 @@
+# This workflow will build a .NET project
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
+
+name: Docker build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+    - name: Restore dependencies
+      run: dotnet restore Homeworks/UnitTests/src/PromoCodeFactory.sln
+    - name: Build
+      run: dotnet build Homeworks/UnitTests/src/PromoCodeFactory.sln --no-restore
+    - name: Test
+      run: dotnet test Homeworks/UnitTests/src/PromoCodeFactory.sln --no-build --verbosity normal
+    - name: Build the Docker image
+      run: docker build . --file Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile --tag promocode-factory-webhost:$(date +%s)
+
