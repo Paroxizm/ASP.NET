@@ -38,7 +38,7 @@ jobs:
         context: ./Homeworks/UnitTests/src/
         file: Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile  
         push: true  
-        tags: ${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:latest
+        tags: docker.io/${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:latest
 
 
 
