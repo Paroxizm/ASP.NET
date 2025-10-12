@@ -31,7 +31,7 @@ jobs:
         password: ${{ secrets.DOCKER_PASSWORD }}
 
     - name: Build the Docker image
-      run: docker build --push --file Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile --tag ${{ vars.DOCKER_USERNAME }}/promocode-factory-webhost:$(date +%s) ./Homeworks/UnitTests/src/
+      run: docker build --push --file Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile --tag ${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:$(date +%s) ./Homeworks/UnitTests/src/
 
 
 
