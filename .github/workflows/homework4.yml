@@ -35,7 +35,7 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore Homeworks/UnitTests/src/PromoCodeFactory.sln
     - name: Test
-      run: dotnet test Homeworks/UnitTests/src/PromoCodeFactory.sln --no-build --verbosity normal
+      run: dotnet test Homeworks/UnitTests/src/PromoCodeFactory.sln --verbosity normal
 
   deploy:
   
