@@ -21,27 +21,46 @@ jobs:
       run: dotnet restore Homeworks/UnitTests/src/PromoCodeFactory.sln
     - name: Build
       run: dotnet build Homeworks/UnitTests/src/PromoCodeFactory.sln --no-restore
-      
+  test:
+
+    runs-on: ubuntu-latest
+    steps:      
+    - uses: actions/checkout@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+    - name: Restore dependencies
+      run: dotnet restore Homeworks/UnitTests/src/PromoCodeFactory.sln
     - name: Test
       run: dotnet test Homeworks/UnitTests/src/PromoCodeFactory.sln --no-build --verbosity normal
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [build]
-    steps:
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ vars.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+    needs: [build, test]
+    steps:      
+    - uses: actions/checkout@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+        
+    - name: Restore dependencies
+      run: dotnet restore Homeworks/UnitTests/src/PromoCodeFactory.sln
+    
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ vars.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and push  
-        uses: docker/build-push-action@v3  
-        with: 
-          context: ./Homeworks/UnitTests/src/
-          file: Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile  
-          push: true  
-          tags: docker.io/${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:latest
+    - name: Build and push  
+      uses: docker/build-push-action@v3  
+      with: 
+        context: ./Homeworks/UnitTests/src/
+        file: Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile  
+        push: true  
+        tags: docker.io/${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:latest
 
 
 
