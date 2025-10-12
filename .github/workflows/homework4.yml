@@ -24,12 +24,14 @@ jobs:
       
   test:
     runs-on: ubuntu-latest
+    needs: build
     steps:
       - name: Test
         run: dotnet test Homeworks/UnitTests/src/PromoCodeFactory.sln --no-build --verbosity normal
 
   deploy:
     runs-on: ubuntu-latest
+    needs: [build, test]
     steps:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
