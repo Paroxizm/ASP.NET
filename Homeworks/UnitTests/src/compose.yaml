@@ -1,0 +1,65 @@
+﻿services:
+  promocodefactory.webhost:
+    image: promocodefactory.webhost:1.0
+    build:
+      context: .
+      dockerfile: PromoCodeFactory.WebHost/Dockerfile
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      - PromoCodeFactoryDb=Host=postgres;Database=promocode_factory_db;Username=postgres;Password=docker;Port=5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: "curl -f http://localhost:8080/swagger"
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      
+    ports:
+      - "8585:8080"
+    networks:
+      - homework4-postgres
+      - homework4-public
+      
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+          
+    labels:
+      - app=homework4
+    
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_PASSWORD: docker
+    ports:
+      - "5432:5432"
+    networks:
+      - homework4-postgres
+    labels:
+      - app=homework4
+    
+    restart: unless-stopped
+    healthcheck:
+      test: "pg_isready -U postgres"
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+networks:
+  homework4-public:
+    name: homework4-public
+    labels:
+      - app=homework4
+      
+  homework4-postgres:
+    internal: true
+    name: homework4-postgres
+    labels:
+      - app=homework4
+        
+volumes:
+  postgres_data:
+

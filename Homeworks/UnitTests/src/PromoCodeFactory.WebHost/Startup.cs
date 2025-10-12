@@ -32,8 +32,9 @@ namespace PromoCodeFactory.WebHost
             services.AddSingleton(TimeProvider.System);
             services.AddDbContext<DataContext>(x =>
             {
-                x.UseSqlite("Filename=PromoCodeFactoryDb.sqlite");
+                //x.UseSqlite("Filename=PromoCodeFactoryDb.sqlite");
                 //x.UseNpgsql(Configuration.GetConnectionString("PromoCodeFactoryDb"));
+                x.UseNpgsql(Configuration["PromoCodeFactoryDb"]);
                 x.UseSnakeCaseNamingConvention();
                 x.UseLazyLoadingProxies();
             });
@@ -48,6 +49,14 @@ namespace PromoCodeFactory.WebHost
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IDbInitializer dbInitializer)
         {
+            using (var scope = app.ApplicationServices.CreateScope())
+            {
+                scope.ServiceProvider
+                    .GetService<DataContext>()
+                    .Database
+                    .Migrate();
+            }
+            
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
