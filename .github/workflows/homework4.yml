@@ -30,8 +30,15 @@ jobs:
         username: ${{ vars.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
-    - name: Build the Docker image
-      run: docker build --push --file Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile --tag ${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:$(date +%s) ./Homeworks/UnitTests/src/
+    #- name: Build the Docker image
+    #  run: docker build --push --file Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile --tag ${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:$(date +%s) ./Homeworks/UnitTests/src/
+    - name: Build and push  
+      uses: docker/build-push-action@v3  
+      with: 
+        context: ./Homeworks/UnitTests/src/
+        file: Homeworks/UnitTests/src/PromoCodeFactory.WebHost/Dockerfile  
+        push: true  
+        tags: ${{ vars.DOCKER_LOGIN }}/promocode-factory-webhost:$(date +%s)
 
 
 
