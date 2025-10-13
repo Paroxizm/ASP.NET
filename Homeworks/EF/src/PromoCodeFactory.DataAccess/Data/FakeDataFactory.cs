@@ -52,16 +52,19 @@ namespace PromoCodeFactory.DataAccess.Data
             {
                 Id = Guid.Parse("ef7f299f-92d7-459f-896e-078ed53ef99c"),
                 Name = "Театр",
+                Value = "theatre"
             },
             new Preference()
             {
                 Id = Guid.Parse("c4bda62e-fc74-4256-a956-4760b3858cbd"),
                 Name = "Семья",
+                Value = "family" 
             },
             new Preference()
             {
                 Id = Guid.Parse("76324c47-68d2-472d-abb8-33cfa8cc0c84"),
                 Name = "Дети",
+                Value = "children"
             }
         };
 
@@ -78,7 +81,7 @@ namespace PromoCodeFactory.DataAccess.Data
                         Email = "ivan_sergeev@mail.ru",
                         FirstName = "Иван",
                         LastName = "Петров",
-                        //TODO: Добавить предзаполненный список предпочтений
+                        Preferences = Preferences.Where(x => x.Name == "Театр" || x.Name == "Семья").ToList()
                     }
                 };
 

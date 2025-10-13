@@ -14,20 +14,15 @@ namespace PromoCodeFactory.WebHost.Controllers
     /// </summary>
     [ApiController]
     [Route("api/v1/[controller]")]
-    public class PartnersController
+    public class PartnersController(
+        IRepository<Partner> partnersRepository, 
+        TimeProvider timeProvider)
         : ControllerBase
     {
-        private readonly IRepository<Partner> _partnersRepository;
-
-        public PartnersController(IRepository<Partner> partnersRepository)
-        {
-            _partnersRepository = partnersRepository;
-        }
-
         [HttpGet]
         public async Task<ActionResult<List<PartnerResponse>>> GetPartnersAsync()
         {
-            var partners = await _partnersRepository.GetAllAsync();
+            var partners = await partnersRepository.GetAllAsync();
 
             var response = partners.Select(x => new PartnerResponse()
             {
@@ -50,10 +45,10 @@ namespace PromoCodeFactory.WebHost.Controllers
             return Ok(response);
         }
         
-        [HttpGet("{id}/limits/{limitId}")]
+        [HttpGet("{id:guid}/limits/{limitId:guid}")]
         public async Task<ActionResult<PartnerPromoCodeLimit>> GetPartnerLimitAsync(Guid id, Guid limitId)
         {
-            var partner = await _partnersRepository.GetByIdAsync(id);
+            var partner = await partnersRepository.GetByIdAsync(id);
 
             if (partner == null)
                 return NotFound();
@@ -61,7 +56,10 @@ namespace PromoCodeFactory.WebHost.Controllers
             var limit = partner.PartnerLimits
                 .FirstOrDefault(x => x.Id == limitId);
 
-            var response = new PartnerPromoCodeLimitResponse()
+            if(limit == null)
+                return BadRequest("Limit not found");
+            
+            var response = new PartnerPromoCodeLimitResponse
             {
                 Id = limit.Id,
                 PartnerId = limit.PartnerId,
@@ -74,11 +72,45 @@ namespace PromoCodeFactory.WebHost.Controllers
             return Ok(response);
         }
         
-        [HttpPost("{id}/limits")]
+        [HttpPost("{id:guid}/limits")]
         public async Task<IActionResult> SetPartnerPromoCodeLimitAsync(Guid id, SetPartnerPromoCodeLimitRequest request)
         {
-            var partner = await _partnersRepository.GetByIdAsync(id);
+            var partner = await partnersRepository.GetByIdAsync(id);
 
+            if (partner == null)
+                return NotFound();
+            
+            //Если партнер заблокирован, то нужно выдать исключение
+            if (!partner.IsActive)
+                return BadRequest("Данный партнер не активен");
+            
+            if (request.Limit <= 0)
+                return BadRequest("Лимит должен быть больше 0");
+            
+            //Установка лимита партнеру
+            CancelPartLimits(partner, timeProvider.GetUtcNow().DateTime);
+            
+            var newLimit = new PartnerPromoCodeLimit
+            {
+                Limit = request.Limit,
+                Partner = partner,
+                PartnerId = partner.Id,
+                CreateDate = timeProvider.GetUtcNow().DateTime,
+                EndDate = request.EndDate
+            };
+            
+            partner.PartnerLimits.Add(newLimit);
+
+            await partnersRepository.UpdateAsync(partner);
+            
+            return CreatedAtAction(nameof(GetPartnerLimitAsync), new {id = partner.Id, limitId = newLimit.Id}, null);
+        }
+        
+        [HttpPost("{id}/canceledLimits")]
+        public async Task<IActionResult> CancelPartnerPromoCodeLimitAsync(Guid id)
+        {
+            var partner = await partnersRepository.GetByIdAsync(id);
+            
             if (partner == null)
                 return NotFound();
             
@@ -87,63 +119,22 @@ namespace PromoCodeFactory.WebHost.Controllers
                 return BadRequest("Данный партнер не активен");
             
             //Установка лимита партнеру
-            var activeLimit = partner.PartnerLimits.FirstOrDefault(x => 
-                !x.CancelDate.HasValue);
-            
-            if (activeLimit != null)
-            {
-                //Если партнеру выставляется лимит, то мы 
-                //должны обнулить количество промокодов, которые партнер выдал, если лимит закончился, 
-                //то количество не обнуляется
-                partner.NumberIssuedPromoCodes = 0;
-                
-                //При установке лимита нужно отключить предыдущий лимит
-                activeLimit.CancelDate = DateTime.Now;
-            }
-
-            if (request.Limit <= 0)
-                return BadRequest("Лимит должен быть больше 0");
-            
-            var newLimit = new PartnerPromoCodeLimit()
-            {
-                Limit = request.Limit,
-                Partner = partner,
-                PartnerId = partner.Id,
-                CreateDate = DateTime.Now,
-                EndDate = request.EndDate
-            };
-            
-            partner.PartnerLimits.Add(newLimit);
-
-            await _partnersRepository.UpdateAsync(partner);
-            
-            return CreatedAtAction(nameof(GetPartnerLimitAsync), new {id = partner.Id, limitId = newLimit.Id}, null);
-        }
-        
-        [HttpPost("{id}/canceledLimits")]
-        public async Task<IActionResult> CancelPartnerPromoCodeLimitAsync(Guid id)
-        {
-            var partner = await _partnersRepository.GetByIdAsync(id);
-            
-            if (partner == null)
-                return NotFound();
-            
-            //Если партнер заблокирован, то нужно выдать исключение
-            if (!partner.IsActive)
-                return BadRequest("Данный партнер не активен");
-            
-            //Отключение лимита
-            var activeLimit = partner.PartnerLimits.FirstOrDefault(x => 
-                !x.CancelDate.HasValue);
-            
-            if (activeLimit != null)
-            {
-                activeLimit.CancelDate = DateTime.Now;
-            }
-
-            await _partnersRepository.UpdateAsync(partner);
+            CancelPartLimits(partner, timeProvider.GetUtcNow().DateTime);
+           
+            await partnersRepository.UpdateAsync(partner);
 
             return NoContent();
+        }
+
+        private static void CancelPartLimits(Partner partner, DateTime now)
+        {
+            var activeLimits = partner.PartnerLimits.Where(x => 
+                !x.CancelDate.HasValue).ToList();
+
+            if(activeLimits.Any(x => x.EndDate > now))
+                partner.NumberIssuedPromoCodes = 0;
+            
+            activeLimits.ForEach(x => x.CancelDate = now);
         }
     }
 }
