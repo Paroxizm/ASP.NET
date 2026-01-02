@@ -38,10 +38,13 @@ namespace Pcf.GivingToCustomer.WebHost
             services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
             services.AddScoped<INotificationGateway, NotificationGateway>();
             services.AddScoped<IDbInitializer, EfDbInitializer>();
+            
             services.AddDbContext<DataContext>(x =>
             {
                 //x.UseSqlite("Filename=PromocodeFactoryGivingToCustomerDb.sqlite");
-                x.UseNpgsql(Configuration.GetConnectionString("PromocodeFactoryGivingToCustomerDb"));
+                //x.UseNpgsql(Configuration.GetConnectionString("PromocodeFactoryGivingToCustomerDb"));
+                x.UseMongoDB(Configuration.GetConnectionString("PromocodeFactoryGivingToCustomerDb"), 
+                    Configuration["MongoDatabaseName"]);
                 x.UseSnakeCaseNamingConvention();
                 x.UseLazyLoadingProxies();
             });
