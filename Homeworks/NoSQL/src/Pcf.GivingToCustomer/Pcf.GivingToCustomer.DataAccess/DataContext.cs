@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Pcf.GivingToCustomer.Core.Domain;
 using Pcf.GivingToCustomer.DataAccess.Data;
+using MongoDB.Driver;
+using MongoDB.EntityFrameworkCore;
 
 namespace Pcf.GivingToCustomer.DataAccess
 {
