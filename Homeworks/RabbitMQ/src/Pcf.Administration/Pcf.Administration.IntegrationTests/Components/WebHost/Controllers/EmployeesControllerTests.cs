@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Pcf.Administration.Core.Domain.Administration;
+using Pcf.Administration.Core.Services;
 using Pcf.Administration.DataAccess.Repositories;
 using Pcf.Administration.WebHost.Controllers;
 using Xunit;
@@ -13,11 +15,13 @@ namespace Pcf.Administration.IntegrationTests.Components.WebHost.Controllers
     {
         private EfRepository<Employee> _employeesRepository;
         private EmployeesController _employeesController;
+        private AppliedPromocodesUpdaterService _appliedPromocodesUpdaterService;
 
         public EmployeesControllerTests(EfDatabaseFixture efDatabaseFixture)
         {
             _employeesRepository = new EfRepository<Employee>(efDatabaseFixture.DbContext);
-            _employeesController = new EmployeesController(_employeesRepository);
+            _appliedPromocodesUpdaterService = new AppliedPromocodesUpdaterService(_employeesRepository, new Logger<AppliedPromocodesUpdaterService>(new LoggerFactory()));
+            _employeesController = new EmployeesController(_employeesRepository, _appliedPromocodesUpdaterService);
         }
 
         [Fact]

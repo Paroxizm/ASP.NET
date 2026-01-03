@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -24,18 +25,21 @@ namespace Pcf.ReceivingFromPartner.WebHost.Controllers
         private readonly INotificationGateway _notificationGateway;
         private readonly IGivingPromoCodeToCustomerGateway _givingPromoCodeToCustomerGateway;
         private readonly IAdministrationGateway _administrationGateway;
+        private readonly IMessageBus _messageBus;
 
         public PartnersController(IRepository<Partner> partnersRepository,
             IRepository<Preference> preferencesRepository,
             INotificationGateway notificationGateway,
             IGivingPromoCodeToCustomerGateway givingPromoCodeToCustomerGateway,
-            IAdministrationGateway administrationGateway)
+            IAdministrationGateway administrationGateway,
+            IMessageBus messageBus)
         {
             _partnersRepository = partnersRepository;
             _preferencesRepository = preferencesRepository;
             _notificationGateway = notificationGateway;
             _givingPromoCodeToCustomerGateway = givingPromoCodeToCustomerGateway;
             _administrationGateway = administrationGateway;
+            _messageBus = messageBus;
         }
 
         /// <summary>
@@ -330,17 +334,37 @@ namespace Pcf.ReceivingFromPartner.WebHost.Controllers
 
             await _partnersRepository.UpdateAsync(partner);
 
-            //TODO: Чтобы информация о том, что промокод был выдан парнером была отправлена
-            //в микросервис рассылки клиентам нужно либо вызвать его API, либо отправить событие в очередь
-            await _givingPromoCodeToCustomerGateway.GivePromoCodeToCustomer(promoCode);
 
-            //TODO: Чтобы информация о том, что промокод был выдан парнером была отправлена
-            //в микросервис администрирования нужно либо вызвать его API, либо отправить событие в очередь
-
-            if (request.PartnerManagerId.HasValue)
+            var notification = new PromoCodeNotification
             {
-                await _administrationGateway.NotifyAdminAboutPartnerManagerPromoCode(request.PartnerManagerId.Value);
-            }
+                PromoCode = new PromoCodeDto
+                {
+                    Code = promoCode.Code,
+                    PromoCodeId = promoCode.Id,
+                    PartnerId = promoCode.PartnerId,
+                    ServiceInfo = promoCode.ServiceInfo,
+                    BeginDate = promoCode.BeginDate.ToString(CultureInfo.InvariantCulture),
+                    EndDate = promoCode.EndDate.ToString(CultureInfo.InvariantCulture),
+                    PreferenceId = promoCode.PreferenceId,
+                    
+                },
+                PartnerManagerId = request.PartnerManagerId ?? Guid.Empty 
+            };
+            
+            await _messageBus.SendMessage(notification);
+            
+            // //TODO: Чтобы информация о том, что промокод был выдан парнером была отправлена
+            // // в микросервис рассылки клиентам нужно либо вызвать его API, либо отправить событие в очередь
+            // await _givingPromoCodeToCustomerGateway.GivePromoCodeToCustomer(promoCode);
+            //
+            //
+            // //TODO: Чтобы информация о том, что промокод был выдан парнером была отправлена
+            // // в микросервис администрирования нужно либо вызвать его API, либо отправить событие в очередь
+            //
+            // if (request.PartnerManagerId.HasValue)
+            // {
+            //     await _administrationGateway.NotifyAdminAboutPartnerManagerPromoCode(request.PartnerManagerId.Value);
+            // }
 
             return CreatedAtAction(nameof(GetPartnerPromoCodeAsync),
                 new { id = partner.Id, promoCodeId = promoCode.Id }, null);
