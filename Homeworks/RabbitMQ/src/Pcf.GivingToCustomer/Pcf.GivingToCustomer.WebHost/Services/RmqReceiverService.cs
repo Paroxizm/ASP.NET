@@ -31,7 +31,6 @@ public class RmqReceiverService(IServiceProvider provider, IOptions<RmqOptions> 
             UserName = options.Value.UserName,
             Password = options.Value.Password
         };
-
         
         await using var connection = await factory.CreateConnectionAsync(stoppingToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);

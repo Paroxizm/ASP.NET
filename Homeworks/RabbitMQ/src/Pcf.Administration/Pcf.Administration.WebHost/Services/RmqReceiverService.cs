@@ -76,8 +76,8 @@ public class RmqReceiverService(IServiceProvider provider, IOptions<RmqOptions> 
                 }
 
                 // Подтверждаем, что сообщение обработано (autoAck: false)
-                if (ch is AsyncEventingBasicConsumer consumer)
-                    await consumer.Channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
+                if (ch is AsyncEventingBasicConsumer internalConsumer)
+                    await internalConsumer.Channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
             }
             catch (Exception e)
             {
