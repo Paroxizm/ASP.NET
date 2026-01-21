@@ -7,6 +7,7 @@ using Pcf.GivingToCustomer.WebHost.Models;
 
 namespace Pcf.GivingToCustomer.WebHost.Mappers
 {
+    [Obsolete("Не используется")]
     public class PromoCodeMapper
     {
         public static PromoCode MapFromModel(GivePromoCodeRequest request, Preference preference, IEnumerable<Customer> customers)

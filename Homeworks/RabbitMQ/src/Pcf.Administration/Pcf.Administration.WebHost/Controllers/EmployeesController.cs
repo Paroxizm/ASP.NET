@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Pcf.Administration.Core.Abstractions.Repositories;
 using Pcf.Administration.Core.Domain.Administration;
+using Pcf.Administration.Core.Services;
 using Pcf.Administration.WebHost.Models;
 
 namespace Pcf.Administration.WebHost.Controllers
@@ -18,10 +19,12 @@ namespace Pcf.Administration.WebHost.Controllers
         : ControllerBase
     {
         private readonly IRepository<Employee> _employeeRepository;
+        private readonly AppliedPromocodesUpdaterService _appliedPromocodesUpdaterService;
 
-        public EmployeesController(IRepository<Employee> employeeRepository)
+        public EmployeesController(IRepository<Employee> employeeRepository, AppliedPromocodesUpdaterService  appliedPromocodesUpdaterService)
         {
             _employeeRepository = employeeRepository;
+            _appliedPromocodesUpdaterService = appliedPromocodesUpdaterService;
         }
 
         /// <summary>
@@ -83,16 +86,11 @@ namespace Pcf.Administration.WebHost.Controllers
 
         public async Task<IActionResult> UpdateAppliedPromocodesAsync(Guid id)
         {
-            var employee = await _employeeRepository.GetByIdAsync(id);
-
-            if (employee == null)
-                return NotFound();
-
-            employee.AppliedPromocodesCount++;
-
-            await _employeeRepository.UpdateAsync(employee);
-
-            return Ok();
+            var updated = await _appliedPromocodesUpdaterService.Update(id);
+            if (!updated.HasValue)
+                return Problem("Internal server error", statusCode: 500);
+            
+            return updated.Value ? Ok() : NotFound();
         }
     }
 }
